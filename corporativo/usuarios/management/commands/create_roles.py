@@ -9,29 +9,26 @@ class Command(BaseCommand):
     help = 'Crea roles académicos y asigna permisos'
 
     def handle(self, *args, **options):
+        user_type = ContentType.objects.get_for_model(User)
+        group_type = ContentType.objects.get_for_model(Group)
         roles = {
-            'Administrador': [
-                'add_user',
-                'change_user',
-                'delete_user',
-                'view_user',
-            ],
-            'Docente': [
-                'view_user',
-                'change_user',
-            ],
-            'Estudiante': [
-                'view_user',
-            ],
+            'Administrador': Permission.objects.filter(
+                content_type__in=(user_type, group_type),
+            ),
+            'Docente': Permission.objects.filter(
+                content_type=user_type,
+                codename__in=('view_user', 'change_user'),
+            ),
+            'Estudiante': Permission.objects.filter(
+                content_type=user_type,
+                codename='view_user',
+            ),
         }
 
-        content_type = ContentType.objects.get_for_model(User)
+        for role, permissions in roles.items():
+            group, created = Group.objects.get_or_create(name=role)
+            group.permissions.set(permissions)
+            action = 'creado' if created else 'actualizado'
+            self.stdout.write(f'Grupo {role} {action}.')
 
-        for role, perms in roles.items():
-            group, _ = Group.objects.get_or_create(name=role)
-            for codename in perms:
-                permission = Permission.objects.get(
-                    codename=codename,
-                    content_type=content_type
-                )
-                group.permissions.add(permission)
+        self.stdout.write(self.style.SUCCESS('Roles y permisos configurados.'))

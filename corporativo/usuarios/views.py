@@ -6,6 +6,17 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 
 
+def inicio(request):
+    """Expone las rutas educativas principales sin revelar datos privados."""
+    return JsonResponse({
+        "proyecto": "Administración de usuarios y permisos con Django Auth",
+        "admin": request.build_absolute_uri('/admin/'),
+        "perfil_autenticado": request.build_absolute_uri('/usuarios/perfil/'),
+        "listado_con_permiso": request.build_absolute_uri('/usuarios/listado/'),
+        "area_docente": request.build_absolute_uri('/usuarios/docente/'),
+    })
+
+
 @login_required
 def perfil(request):
     # Información básica del usuario autenticado
